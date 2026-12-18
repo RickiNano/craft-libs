@@ -816,6 +816,21 @@ fn a_floating_collapsed_columns_flyout_opens_towards_the_room() {
     }
 }
 
+/// Escape closes a floating collapsed column's flyout whose panel has no control to focus: the focus stays on the icon
+/// that opened it, in the window's own layer.
+#[trial]
+fn escape_closes_a_floating_collapsed_columns_flyout_whose_panel_has_no_control() {
+    let mut bed = bed(collapsed_at(WINDOW_AT));
+    let icon = button_rect(&bed, &title(WINDOW)).expect("the collapsed window shows its icon");
+    bed.fixture.click_at(icon.center()).settle();
+    assert!(!bed.fixture.by_role(Role::TAB_PANEL).is_empty(), "the icon opens the flyout");
+    let on_icon = bed.fixture.focused_stop();
+    assert!(on_icon.is_some(), "the click focuses the icon");
+    bed.fixture.key(egui::Key::Escape, Modifiers::NONE).settle();
+    assert!(bed.fixture.by_role(Role::TAB_PANEL).is_empty(), "Escape closes the flyout");
+    assert_eq!(bed.fixture.focused_stop(), on_icon, "the focus stays on the icon");
+}
+
 /// A double click on a floating window's title band collapses its column, as one on a dock column's bar does, and a
 /// double click on the collapsed window's band expands it again; the groups keep their state.
 #[trial]

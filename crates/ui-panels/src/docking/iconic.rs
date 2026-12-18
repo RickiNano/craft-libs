@@ -13,9 +13,9 @@ use super::{
 use crate::buttons::{ActiveLook, IconButton};
 use crate::contract::overlay::{Anchor, PlacementKind};
 use crate::contract::{
-    Access, Bind, BindMut, BodyCx, Common, Component, Container, ContainerProps, Cx, Edit as _, EditResponse, HeaderEdge, HeaderParts, HeaderRegion,
-    MeasureCx, Name, Outcome, OverlayUi, Overlays as _, Pad, PaintUi, PartsCx, Pointer as _, Props as _, Role, ShowContainer as _, Sizing,
-    WordSetCx as _,
+    Access, Bind, BindMut, BodyCx, Common, Component, Container, ContainerProps, Cx, Edit as _, EditResponse, Focus as _, HeaderEdge, HeaderParts,
+    HeaderRegion, MeasureCx, Name, Outcome, OverlayUi, Overlays as _, Pad, PaintUi, PartsCx, Pointer as _, Props as _, Role, ShowContainer as _,
+    Sizing, WordSetCx as _,
 };
 use crate::menu::{GroupItem, Menu, MenuWords, PanelMenu, PanelRow};
 use crate::primitives::TextRun;
@@ -27,7 +27,7 @@ use crate::style::{ComponentStyle, Corners, FocusLook, GlyphRole, RuleKind, Styl
 use crate::tabs::PanelTabLook;
 use craft_behavior::dock::{Column, DockEdge, Group};
 use craft_behavior::overlay::Side;
-use craft_behavior::{Axis, CursorIcon, DockSide, Metrics, PartKey, PressPhase, Sense, Value};
+use craft_behavior::{Axis, CursorIcon, DockSide, Intent, Metrics, PartKey, PressPhase, Sense, Value};
 use craft_theme::ControlSize;
 use egui::{Id, Pos2, Rect, Response, Ui, UiBuilder, Vec2};
 use std::fmt::Debug;
@@ -808,7 +808,11 @@ impl<P: Value + Hash + Debug + 'static> Component for IconicColumn<'_, P> {
         let open_at =
             |panel: &Option<P>| panel.as_ref().and_then(|open| flat.iter().position(|(group, panel)| self.panel(*group, *panel) == Some(open)));
         let mut opens: Vec<bool> = handles.iter().map(|handle| handle.is_open(cx)).collect();
-        let chosen = if began {
+        // Escape on a focused icon closes the open flyout: the focus stays on the icon when the flyout's body has
+        // nothing to focus or a pointer opened it, and a floating window's icon lies in the window's own layer, where
+        // the flyout's own Escape does not reach.
+        let escaped = opens.contains(&true) && cx.is_focused() && cx.intents().take(Intent::Cancel);
+        let chosen = if began || escaped {
             Some(None)
         } else if toggled {
             Some(opens.iter().position(|open| *open).and_then(|at| flat.get(at)).and_then(|(group, panel)| self.panel(*group, *panel)).cloned())
