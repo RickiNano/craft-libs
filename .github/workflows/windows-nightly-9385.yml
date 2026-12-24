@@ -1,0 +1,29 @@
+name: craft-nightly on Windows (craft-libs PR 9385)
+
+# Runs craft-nightly's tests natively on Windows at the PR's exact head commit.
+on:
+  push:
+    branches: [ci-windows-nightly-9385]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: cargo test -p craft-nightly (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: storytold/craft-libs
+          ref: 5c12f277ce1bf611bcbed854a48be6aef177e1f1
+          persist-credentials: false
+      - name: Show commit and toolchain
+        shell: bash
+        run: |
+          git log -1 --format='%H %s'
+          rustc -vV
+      - name: Test
+        shell: bash
+        run: cargo test -p craft-nightly --locked
